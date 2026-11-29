@@ -453,7 +453,8 @@ function eventBlocks(event: CalendarEvent, plans: Plans): InputRichBlock[] {
 	return [
 		// only events with a description have something to fold away
 		{ type: event.description?.trim() ? 'expandable_blockquote' : 'blockquote', blocks },
-		...(sos.length ? [{ type: 'buttons' as const, align: 'left' as const, buttons: sos }] : [])
+		// a block per button: the buttons of a block stand next to each other
+		...sos.map((button) => ({ type: 'buttons' as const, align: 'left' as const, buttons: [button] }))
 	];
 }
 
