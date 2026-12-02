@@ -376,20 +376,26 @@ const optionalWithDetails =
 		jobs.some(({ persons }) => persons.length) ? withDetails(jobs) : { title: fallbackTitle, blocks: [] };
 
 /**
- * All the jobs of the template in one line: an emoji and the people per job. The jobs are found by their key (Masterplan
- * derives it from the title, e.g. "lunchchef"). Jobs without an emoji are left out, with no match at all the jobs are listed.
+ * The jobs with an emoji in one line: the emoji and the people per job. The jobs are found by their key (Masterplan derives
+ * it from the title, e.g. "lunchchef"). All the other jobs are rendered like in the default below the line.
  */
 const emojiLine =
 	(emojis: [RegExp, string][]): JobsTemplate =>
 	(jobs) => {
-		const parts = jobs.flatMap(({ key, persons }) => {
-			const emoji = emojis.find(([pattern]) => pattern.test(key))?.[1];
-			return emoji ? [[`${emoji} `, ...people(persons)]] : [];
-		});
+		const parts: RichText[] = [];
+		const others: JobSlot[] = [];
 
-		return parts.length
-			? { blocks: [{ type: 'paragraph', text: parts.flatMap((part, i): RichText[] => (i ? ['  ', part] : [part])) }] }
-			: plainJobs(jobs);
+		for (const job of jobs) {
+			const emoji = emojis.find(([pattern]) => pattern.test(job.key))?.[1];
+			if (emoji) parts.push([`${emoji} `, ...people(job.persons)]);
+			else others.push(job);
+		}
+
+		const line: InputRichBlock[] = parts.length
+			? [{ type: 'paragraph', text: parts.flatMap((part, i): RichText[] => (i ? ['  ', part] : [part])) }]
+			: [];
+
+		return { blocks: [...line, ...plainJobs(others).blocks] };
 	};
 
 const jobsTemplates: Record<string, JobsTemplate> = {
