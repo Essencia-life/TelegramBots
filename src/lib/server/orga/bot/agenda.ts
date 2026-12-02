@@ -375,23 +375,31 @@ const optionalWithDetails =
 	(jobs) =>
 		jobs.some(({ persons }) => persons.length) ? withDetails(jobs) : { title: fallbackTitle, blocks: [] };
 
-/** all the jobs of the template in one line: an emoji and the people per job, jobs that the event does not have are left out */
+/**
+ * All the jobs of the template in one line: an emoji and the people per job. The jobs are found by their key (Masterplan
+ * derives it from the title, e.g. "lunchchef"). Jobs without an emoji are left out, with no match at all the jobs are listed.
+ */
 const emojiLine =
-	(emojis: Record<string, string>): JobsTemplate =>
+	(emojis: [RegExp, string][]): JobsTemplate =>
 	(jobs) => {
-		const parts = jobs.flatMap(({ key, persons }) => (key in emojis ? [[`${emojis[key]} `, ...people(persons)]] : []));
-		return {
-			blocks: parts.length
-				? [{ type: 'paragraph', text: parts.flatMap((part, i): RichText[] => (i ? ['  ', part] : [part])) }]
-				: []
-		};
+		const parts = jobs.flatMap(({ key, persons }) => {
+			const emoji = emojis.find(([pattern]) => pattern.test(key))?.[1];
+			return emoji ? [[`${emoji} `, ...people(persons)]] : [];
+		});
+
+		return parts.length
+			? { blocks: [{ type: 'paragraph', text: parts.flatMap((part, i): RichText[] => (i ? ['  ', part] : [part])) }] }
+			: plainJobs(jobs);
 	};
 
 const jobsTemplates: Record<string, JobsTemplate> = {
 	default: plainJobs,
 	withDetails,
 	optionalWithDetails: optionalWithDetails('Silent meditation'),
-	lunch: emojiLine({ chef: '👨‍🍳', cleaning: '🧽' })
+	lunch: emojiLine([
+		[/chef/, '👨‍🍳'],
+		[/clean/, '🧽']
+	])
 };
 
 /** the template of events by their key (`type`), when the event has no `agendaTemplate` */
