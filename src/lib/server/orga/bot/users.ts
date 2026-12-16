@@ -11,7 +11,7 @@ const mention = (u: TelegramUser) =>
 	(u.username ? ` (@${u.username})` : '');
 
 // t.me/c links take the supergroup id without its -100 prefix.
-const homeChat = `<a href="https://t.me/c/${BOT_HOME_GROUP_CHAT_ID.replace(/^-100/, '')}">the chat</a>`;
+const homeChat = `<a href="https://t.me/c/${BOT_HOME_GROUP_CHAT_ID.replace(/^-100/, '')}">the Essência home group</a>`;
 
 export class UsersBot {
 	constructor(private bot: Bot) {
