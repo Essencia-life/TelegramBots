@@ -56,7 +56,14 @@ export class UsersBot {
 
 	/** Tells every admin of the home group in private that `user` will be removed, with a button to cancel. */
 	async warnAdmins(user: TelegramUser, removeAt: number) {
-		const date = new Date(removeAt * 1000).toISOString().slice(0, 10);
+		const label = new Date(removeAt * 1000).toLocaleDateString('en-GB', {
+			weekday: 'long',
+			day: 'numeric',
+			month: 'long',
+			timeZone: 'Europe/Lisbon'
+		});
+		// tg-time lets Telegram show the date in each admin's own locale.
+		const date = `<tg-time unix="${Math.floor(removeAt)}">${label}</tg-time>`;
 		await this.messageAdmins(
 			`⏳ ${mention(user)} will be removed from ${homeChat} automatically on ${date}, because their access has expired.`,
 			new InlineKeyboard().text('Cancel removal', `keep_member:${user.id}`)
