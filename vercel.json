@@ -3,26 +3,31 @@
 	"schedules": {
 		"orga-agenda": {
 			"schedule": "50 18 * * *",
+			"timezone": "Europe/Lisbon",
 			"path": "/orga/api/telegram/agenda",
 			"requestMethod": "GET"
 		},
 		"orga-lunch-poll": {
 			"schedule": "50 18 * * *",
+			"timezone": "Europe/Lisbon",
 			"path": "/orga/api/telegram/lunch-poll",
 			"requestMethod": "GET"
 		},
 		"orga-week-plan": {
 			"schedule": "50 10 * * 6",
+			"timezone": "Europe/Lisbon",
 			"path": "/orga/api/telegram/week-plan",
 			"requestMethod": "GET"
 		},
 		"orga-expire-users": {
 			"schedule": "0 4 * * *",
+			"timezone": "Europe/Lisbon",
 			"path": "/orga/api/telegram/expire-users",
 			"requestMethod": "GET"
 		},
 		"booking-agenda": {
 			"schedule": "0 5 * * *",
+			"timezone": "Europe/Lisbon",
 			"path": "/booking/api/telegram/agenda",
 			"requestMethod": "GET"
 		}
