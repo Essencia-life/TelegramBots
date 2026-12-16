@@ -25,6 +25,11 @@ class Users {
 		return users.map((u) => u?.[0]).filter(Boolean);
 	}
 
+	async getUser(id: number) {
+		const [user] = (await redis.json.get<TelegramUser[]>(storageKeyPrefix + id, '$')) ?? [];
+		return user ?? null;
+	}
+
 	async addUser({ id, first_name, last_name, username, tag, expire_date }: TelegramUser) {
 		return redis.json.set(
 			storageKeyPrefix + id,
