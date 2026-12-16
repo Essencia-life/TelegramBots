@@ -34,15 +34,19 @@ export const GET: RequestHandler = async () => {
 		// An hour of slack, so the daily cron run exactly WARN_DAYS later is not missed by a few seconds.
 		const due = expiring.filter((u) => u.admins_notified_at && removeAt(u) < now + 60 * 60);
 
+		const removed: TelegramUser[] = [];
 		for (const user of due) {
 			try {
 				// Unban on a current member kicks them but leaves them free to rejoin.
 				await bot.api.unbanChatMember(BOT_HOME_GROUP_CHAT_ID, user.id!);
 				await users.removeUser(user);
+				removed.push(user);
 			} catch (err) {
 				console.error('Could not remove user', user.id, err);
 			}
 		}
+
+		await usersBot.reportRemoved(removed);
 	} catch (err) {
 		console.error(err);
 		return error(500);

@@ -90,6 +90,14 @@ export class UsersBot {
 		);
 	}
 
+	/** Summary for the admins of the members a cron run removed. */
+	async reportRemoved(removed: TelegramUser[]) {
+		if (removed.length === 0) return;
+		await this.messageAdmins(
+			`👋 Removed from ${homeChat} because their access expired:\n\n${removed.map((u) => `• ${mention(u)}`).join('\n')}`
+		);
+	}
+
 	private async messageAdmins(text: string, reply_markup?: InlineKeyboard) {
 		const admins = await this.bot.api.getChatAdministrators(BOT_HOME_GROUP_CHAT_ID);
 
