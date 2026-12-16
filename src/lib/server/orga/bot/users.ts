@@ -1,7 +1,17 @@
-import type { Bot } from 'grammy';
+import { InlineKeyboard, type Bot } from 'grammy';
 import users, { type TelegramUser } from '../users';
 import { takeInvite } from '../invites';
 import { BOT_HOME_GROUP_CHAT_ID } from '$env/static/private';
+import { isChatAdmin } from './planMode';
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const mention = (u: TelegramUser) =>
+	`<a href="tg://user?id=${u.id}">${escapeHtml([u.first_name, u.last_name].filter(Boolean).join(' '))}</a>` +
+	(u.username ? ` (@${u.username})` : '');
+
+// t.me/c links take the supergroup id without its -100 prefix.
+const homeChat = `<a href="https://t.me/c/${BOT_HOME_GROUP_CHAT_ID.replace(/^-100/, '')}">the Essência home group</a>`;
 
 export class UsersBot {
 	constructor(private bot: Bot) {
@@ -21,6 +31,85 @@ export class UsersBot {
 				}
 			}
 		});
+
+		bot.callbackQuery(/^keep_member:(\d+)$/, async (ctx) => {
+			if (!(await isChatAdmin(this.bot, ctx.from.id))) {
+				return ctx.answerCallbackQuery({ text: 'Only chat admins can do this.', show_alert: true });
+			}
+
+			// The button is done once pressed, whatever the outcome.
+			await ctx.editMessageReplyMarkup().catch(() => {});
+			const user = await users.getUser(Number((ctx.match as RegExpMatchArray)[1]));
+			if (!user) {
+				return ctx.answerCallbackQuery({ text: 'This member is not in the chat anymore.', show_alert: true });
+			}
+
+			if (!user.expire_date) {
+				return ctx.answerCallbackQuery({ text: 'The removal was already cancelled.' });
+			}
+
+			await ctx.answerCallbackQuery();
+			// The hashtag carries the member through the force reply, like the job details prompt in weekPlan.
+			const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
+			await ctx.reply(`Why should ${name} stay? Reply with the reason to cancel the removal.\n\n#keep_${user.id}`, {
+				reply_markup: { force_reply: true }
+			});
+		});
+
+		bot.on('message:text', async (ctx, next) => {
+			const prompt = ctx.message.reply_to_message;
+			const [, id] = (prompt?.from?.id === ctx.me.id && prompt.text?.match(/#keep_(\d+)$/)) || [];
+			if (!id || ctx.chat.type !== 'private') return next();
+			if (!(await isChatAdmin(this.bot, ctx.from.id))) return;
+
+			const user = await users.getUser(Number(id));
+			if (!user) return ctx.reply('This member is not in the chat anymore.');
+			if (!user.expire_date) return ctx.reply('The removal was already cancelled.');
+
+			await users.setField(user.id!, 'expire_date', null);
+			await ctx.react('👍');
+			await this.messageAdmins(
+				`✅ ${mention(user)} stays in ${homeChat}. Removal cancelled by ${mention(ctx.from)}:\n\n<blockquote>${escapeHtml(ctx.message.text)}</blockquote>`
+			);
+		});
+	}
+
+	/** Tells every admin of the home group in private that `user` will be removed, with a button to cancel. */
+	async warnAdmins(user: TelegramUser, removeAt: number) {
+		const label = new Date(removeAt * 1000).toLocaleDateString('en-GB', {
+			weekday: 'long',
+			day: 'numeric',
+			month: 'long',
+			timeZone: 'Europe/Lisbon'
+		});
+		// tg-time lets Telegram show the date in each admin's own locale.
+		const date = `<tg-time unix="${Math.floor(removeAt)}">${label}</tg-time>`;
+		await this.messageAdmins(
+			`⏳ ${mention(user)} will be removed from ${homeChat} automatically on ${date}, because their access has expired.`,
+			new InlineKeyboard().text('Cancel removal', `keep_member:${user.id}`)
+		);
+	}
+
+	/** Summary for the admins of the members a cron run removed. */
+	async reportRemoved(removed: TelegramUser[]) {
+		if (removed.length === 0) return;
+		await this.messageAdmins(
+			`👋 Removed from ${homeChat} because their access expired:\n\n${removed.map((u) => `• ${mention(u)}`).join('\n')}`
+		);
+	}
+
+	private async messageAdmins(text: string, reply_markup?: InlineKeyboard) {
+		const admins = await this.bot.api.getChatAdministrators(BOT_HOME_GROUP_CHAT_ID);
+
+		for (const { user: admin } of admins) {
+			if (admin.is_bot) continue;
+			try {
+				// Only reaches admins who started a private chat with the bot.
+				await this.bot.api.sendMessage(admin.id, text, { parse_mode: 'HTML', reply_markup });
+			} catch (err) {
+				console.error('Could not message admin', admin.id, err);
+			}
+		}
 	}
 
 	private async join(user: TelegramUser, link?: string, inviterId?: number) {
