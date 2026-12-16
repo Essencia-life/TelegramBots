@@ -48,9 +48,29 @@ export class UsersBot {
 				return ctx.answerCallbackQuery({ text: 'The removal was already cancelled.' });
 			}
 
+			await ctx.answerCallbackQuery();
+			// The hashtag carries the member through the force reply, like the job details prompt in weekPlan.
+			const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
+			await ctx.reply(`Why should ${name} stay? Reply with the reason to cancel the removal.\n\n#keep_${user.id}`, {
+				reply_markup: { force_reply: true }
+			});
+		});
+
+		bot.on('message:text', async (ctx, next) => {
+			const prompt = ctx.message.reply_to_message;
+			const [, id] = (prompt?.from?.id === ctx.me.id && prompt.text?.match(/#keep_(\d+)$/)) || [];
+			if (!id || ctx.chat.type !== 'private') return next();
+			if (!(await isChatAdmin(this.bot, ctx.from.id))) return;
+
+			const user = await users.getUser(Number(id));
+			if (!user) return ctx.reply('This member is not in the chat anymore.');
+			if (!user.expire_date) return ctx.reply('The removal was already cancelled.');
+
 			await users.setField(user.id!, 'expire_date', null);
-			await ctx.answerCallbackQuery({ text: 'Removal cancelled.' });
-			await this.messageAdmins(`✅ ${mention(user)} stays in ${homeChat}. Removal cancelled by ${mention(ctx.from)}.`);
+			await ctx.react('👍');
+			await this.messageAdmins(
+				`✅ ${mention(user)} stays in ${homeChat}. Removal cancelled by ${mention(ctx.from)}:\n\n<blockquote>${escapeHtml(ctx.message.text)}</blockquote>`
+			);
 		});
 	}
 
