@@ -1,25 +1,30 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
-	"crons": [
-		{
+	"schedules": {
+		"orga-agenda": {
+			"schedule": "50 18 * * *",
 			"path": "/orga/api/telegram/agenda",
-			"schedule": "50 18 * * *"
+			"requestMethod": "GET"
 		},
-		{
+		"orga-lunch-poll": {
+			"schedule": "50 18 * * *",
 			"path": "/orga/api/telegram/lunch-poll",
-			"schedule": "50 18 * * *"
+			"requestMethod": "GET"
 		},
-		{
+		"orga-week-plan": {
+			"schedule": "50 10 * * 6",
 			"path": "/orga/api/telegram/week-plan",
-			"schedule": "50 10 * * 6"
+			"requestMethod": "GET"
 		},
-		{
+		"orga-expire-users": {
+			"schedule": "0 4 * * *",
 			"path": "/orga/api/telegram/expire-users",
-			"schedule": "0 4 * * *"
+			"requestMethod": "GET"
 		},
-		{
+		"booking-agenda": {
+			"schedule": "0 5 * * *",
 			"path": "/booking/api/telegram/agenda",
-			"schedule": "0 5 * * *"
+			"requestMethod": "GET"
 		}
-	]
+	}
 }
