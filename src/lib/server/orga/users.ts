@@ -40,10 +40,6 @@ class Users {
 		);
 	}
 
-	async getUser(id: number) {
-		return (await redis.json.get<TelegramUser[]>(storageKeyPrefix + id, '$'))?.[0] ?? null;
-	}
-
 	async setField(id: number, field: 'expire_date' | 'admins_notified_at', value: unknown) {
 		return redis.json.set(storageKeyPrefix + id, `$.${field}`, JSON.stringify(value));
 	}
