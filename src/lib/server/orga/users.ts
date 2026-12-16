@@ -10,6 +10,8 @@ export interface TelegramUser {
 	tag?: string;
 	/** Unix seconds. The user is removed from the chat shortly after; unset/null keeps them forever. */
 	expire_date?: number | null;
+	/** Unix seconds. Removal date announced to the admins; the user is only removed once this is set and passed. */
+	removal_at?: number;
 }
 
 export const storageKeyPrefix = `orgaBot:${VERCEL_ENV}:member:`;
@@ -36,6 +38,14 @@ class Users {
 			'$',
 			JSON.stringify({ id, first_name, last_name, username, tag, expire_date })
 		);
+	}
+
+	async getUser(id: number) {
+		return (await redis.json.get<TelegramUser[]>(storageKeyPrefix + id, '$'))?.[0] ?? null;
+	}
+
+	async setField(id: number, field: 'expire_date' | 'removal_at', value: unknown) {
+		return redis.json.set(storageKeyPrefix + id, `$.${field}`, JSON.stringify(value));
 	}
 
 	async removeUser({ id }: TelegramUser) {

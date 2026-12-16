@@ -1,7 +1,14 @@
-import type { Bot } from 'grammy';
+import { InlineKeyboard, type Bot } from 'grammy';
 import users, { type TelegramUser } from '../users';
 import { takeInvite } from '../invites';
 import { BOT_HOME_GROUP_CHAT_ID } from '$env/static/private';
+import { isChatAdmin } from './planMode';
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const mention = (u: TelegramUser) =>
+	`<a href="tg://user?id=${u.id}">${escapeHtml([u.first_name, u.last_name].filter(Boolean).join(' '))}</a>` +
+	(u.username ? ` (@${u.username})` : '');
 
 export class UsersBot {
 	constructor(private bot: Bot) {
@@ -21,6 +28,49 @@ export class UsersBot {
 				}
 			}
 		});
+
+		bot.callbackQuery(/^keep_member:(\d+)$/, async (ctx) => {
+			if (!(await isChatAdmin(this.bot, ctx.from.id))) {
+				return ctx.answerCallbackQuery({ text: 'Only chat admins can do this.', show_alert: true });
+			}
+
+			const user = await users.getUser(Number((ctx.match as RegExpMatchArray)[1]));
+			if (!user) {
+				await ctx.editMessageReplyMarkup().catch(() => {});
+				return ctx.answerCallbackQuery({ text: 'This member is not in the chat anymore.', show_alert: true });
+			}
+
+			await users.setField(user.id!, 'expire_date', null);
+			await ctx
+				.editMessageText(`✅ ${mention(user)} stays in the chat. Cancelled by ${mention(ctx.from)}.`, {
+					parse_mode: 'HTML'
+				})
+				.catch(() => {});
+			return ctx.answerCallbackQuery({ text: 'Removal cancelled.' });
+		});
+	}
+
+	/** Tells every admin of the home group in private that `user` will be removed, with a button to cancel. */
+	async warnAdmins(user: TelegramUser, removeAt: number) {
+		const date = new Date(removeAt * 1000).toISOString().slice(0, 10);
+		const admins = await this.bot.api.getChatAdministrators(BOT_HOME_GROUP_CHAT_ID);
+
+		for (const { user: admin } of admins) {
+			if (admin.is_bot) continue;
+			try {
+				// Only reaches admins who started a private chat with the bot.
+				await this.bot.api.sendMessage(
+					admin.id,
+					`⏳ ${mention(user)} will be removed from the chat automatically on ${date}, because their access has expired.`,
+					{
+						parse_mode: 'HTML',
+						reply_markup: new InlineKeyboard().text('Cancel removal', `keep_member:${user.id}`)
+					}
+				);
+			} catch (err) {
+				console.error('Could not warn admin', admin.id, err);
+			}
+		}
 	}
 
 	private async join(user: TelegramUser, link?: string, inviterId?: number) {
