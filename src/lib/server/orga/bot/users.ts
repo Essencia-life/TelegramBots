@@ -37,6 +37,8 @@ export class UsersBot {
 				return ctx.answerCallbackQuery({ text: 'Only chat admins can do this.', show_alert: true });
 			}
 
+			// The button is done once pressed, whatever the outcome.
+			await ctx.editMessageReplyMarkup().catch(() => {});
 			const user = await users.getUser(Number((ctx.match as RegExpMatchArray)[1]));
 			if (!user) {
 				return ctx.answerCallbackQuery({ text: 'This member is not in the chat anymore.', show_alert: true });
