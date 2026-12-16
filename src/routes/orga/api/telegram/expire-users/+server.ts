@@ -1,7 +1,7 @@
 import { error, type RequestHandler } from '@sveltejs/kit';
 import { BOT_HOME_GROUP_CHAT_ID } from '$env/static/private';
 import { bot, usersBot } from '$lib/server/orga/bot';
-import users from '$lib/server/orga/users';
+import users, { type TelegramUser } from '$lib/server/orga/users';
 
 const DAY = 24 * 60 * 60;
 const GRACE_DAYS = 14;
@@ -17,19 +17,22 @@ export const GET: RequestHandler = async () => {
 	try {
 		const expiring = (await users.getAll()).filter((u) => u.expire_date);
 
+		// Removal happens GRACE_DAYS after expire_date, but never less than WARN_DAYS after the admins were told.
+		const removeAt = (u: TelegramUser) =>
+			Math.max(u.expire_date! + GRACE_DAYS * DAY, (u.admins_notified_at ?? now) + WARN_DAYS * DAY);
+
 		for (const user of expiring) {
-			if (user.removal_at || user.expire_date! + GRACE_DAYS * DAY > now + WARN_DAYS * DAY) continue;
-			// Users already overdue still get the full warning period.
-			const removeAt = Math.max(user.expire_date! + GRACE_DAYS * DAY, now + WARN_DAYS * DAY);
+			if (user.admins_notified_at || user.expire_date! + GRACE_DAYS * DAY > now + WARN_DAYS * DAY) continue;
 			try {
-				await usersBot.warnAdmins(user, removeAt);
-				await users.setField(user.id!, 'removal_at', removeAt);
+				await usersBot.warnAdmins(user, removeAt(user));
+				await users.setField(user.id!, 'admins_notified_at', now);
 			} catch (err) {
 				console.error('Could not warn admins about', user.id, err);
 			}
 		}
 
-		const due = expiring.filter((u) => u.removal_at && u.removal_at < now);
+		// An hour of slack, so the daily cron run exactly WARN_DAYS later is not missed by a few seconds.
+		const due = expiring.filter((u) => u.admins_notified_at && removeAt(u) < now + 60 * 60);
 
 		for (const user of due) {
 			try {
