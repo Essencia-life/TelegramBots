@@ -14,5 +14,6 @@ export const PUT = setupWebhookCallback(bot, ORGA_BOT_SECRET_TOKEN, [
 	'callback_query',
 	'inline_query',
 	'chat_member',
-	'my_chat_member'
+	'my_chat_member',
+	'poll_answer'
 ]);

@@ -1,0 +1,50 @@
+[
+	{
+		"question": "What's on the menu at Essência?",
+		"options": ["Vegan only", "Vegetarian, with some cheese", "Anything, as long as it's local"],
+		"correct_option_id": 0,
+		"explanation": "Essência is vegan. Please eat animal products outside of Essência."
+	},
+	{
+		"question": "You brought a cheese sandwich. Where can you eat it?",
+		"options": ["In the community kitchen", "In my room or tent", "Outside of Essência"],
+		"correct_option_id": 2,
+		"explanation": "The vegan rule covers the whole community, not just the kitchen. Rooms and tents included. Please enjoy animal products outside."
+	},
+	{
+		"question": "Where is smoking allowed at Essência?",
+		"options": ["Only in dedicated smoking areas", "Nowhere", "Only far from the buildings"],
+		"correct_option_id": 1,
+		"explanation": "As a community we decided: no smoking on the land. Fire risk is one reason, but it's also our shared choice for clean air and a calm place."
+	},
+	{
+		"question": "You want to use the washing machine. It's cloudy and the backup generator is running. What do you do?",
+		"options": [
+			"Wait for a sunny day",
+			"Start it, laundry can't wait",
+			"Start it, but on a short cycle"
+		],
+		"correct_option_id": 0,
+		"explanation": "Our power is solar. On cloudy days the backup generator burns fuel, so big appliances wait for sunshine, ideally around midday."
+	},
+	{
+		"question": "You're brushing your teeth or doing the dishes. What's the best way to use water at Essência?",
+		"options": [
+			"Let it run, the water is unlimited",
+			"Only drinking water needs to be saved",
+			"Use it mindfully: tap off when not needed"
+		],
+		"correct_option_id": 2,
+		"explanation": "Our water is self-supplied and precious, just like our power. Keep showers short, turn the tap off, and report leaks."
+	},
+	{
+		"question": "What's the best way to prevent wildfires, especially in summer?",
+		"options": [
+			"Keep a bucket of water next to the fire",
+			"Avoid anything that can start a fire",
+			"Only make fires in the evening"
+		],
+		"correct_option_id": 1,
+		"explanation": "The Algarve is very fire-prone when dry. Avoid open flames, sparks and burning waste. Check the daily fire risk on the IPMA site."
+	}
+]
