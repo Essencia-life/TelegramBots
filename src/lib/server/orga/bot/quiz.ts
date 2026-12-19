@@ -2,7 +2,7 @@ import type { Bot } from 'grammy';
 import { VERCEL_ENV } from '$env/static/private';
 import { redis } from '$lib/server/redis';
 import ms from 'ms';
-import questions from '../quiz.json';
+import { questions } from '$lib/client/orga/config/quiz.json';
 
 /** Open with https://t.me/<orga bot>?start=quiz. The next question follows once the previous one is answered. */
 export class QuizBot {
