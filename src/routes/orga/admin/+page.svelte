@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import weeklyJobs from '$lib/client/orga/config/weekly-jobs';
+	import quiz from '$lib/client/orga/config/quiz';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
@@ -36,7 +37,7 @@
 						editor: {
 							preview: false
 						},
-						files: [weeklyJobs]
+						files: [weeklyJobs, quiz]
 					}
 				]
 			}
