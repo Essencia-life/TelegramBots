@@ -1,4 +1,5 @@
 import { InlineKeyboard, type Bot } from 'grammy';
+import type { ChatMember } from 'grammy/types';
 import users, { type TelegramUser } from '../users';
 import { takeInvite } from '../invites';
 import { BOT_HOME_GROUP_CHAT_ID } from '$env/static/private';
@@ -13,23 +14,48 @@ const mention = (u: TelegramUser) =>
 // t.me/c links take the supergroup id without its -100 prefix.
 const homeChat = `<a href="https://t.me/c/${BOT_HOME_GROUP_CHAT_ID.replace(/^-100/, '')}">the Essência home group</a>`;
 
+const isInChat = (member: ChatMember) =>
+	member.status === 'restricted' ? member.is_member : member.status !== 'left' && member.status !== 'kicked';
+
+/** Admins have a custom title in place of a tag. */
+const tagOf = (member: ChatMember) =>
+	'tag' in member ? member.tag : 'custom_title' in member ? member.custom_title : undefined;
+
 export class UsersBot {
 	constructor(private bot: Bot) {
 		bot.on('chat_member', async (ctx) => {
 			console.log(ctx.chatMember);
 
 			if (ctx.chatMember.chat.id === parseInt(BOT_HOME_GROUP_CHAT_ID)) {
-				const member = ctx.chatMember.new_chat_member;
+				const { old_chat_member: old, new_chat_member: member } = ctx.chatMember;
 
-				if (member.status === 'member' && !member.user.is_bot) {
+				if (!isInChat(member)) {
+					await users.removeUser(member.user);
+				} else if (member.user.is_bot) {
+					return;
+				} else if (isInChat(old)) {
+					// Tag or status change: joining again would drop the expiry date.
+					const user = { ...member.user, tag: tagOf(member) };
+					if (!(await users.updateProfile(user))) await users.addUser(user);
+				} else {
 					const { from, invite_link } = ctx.chatMember;
 					// Whoever added the user directly, otherwise the creator of the link they used.
 					const inviter = from.id !== member.user.id ? from : invite_link?.creator;
 					await this.join(member.user, invite_link?.invite_link, inviter?.id);
-				} else if (member.status === 'left' || member.status === 'kicked') {
-					await users.removeUser(ctx.chatMember.old_chat_member.user);
 				}
 			}
+		});
+
+		// Telegram sends no chat_member update for a new name, but every message carries the current name and tag.
+		// Service messages (joined, pinned, …) come without the tag and are left out.
+		bot.on(['message:text', 'message:file'], async (ctx, next) => {
+			const { from, sender_chat, sender_tag } = ctx.message;
+			if (ctx.chatId === parseInt(BOT_HOME_GROUP_CHAT_ID) && !from.is_bot && !sender_chat) {
+				await users
+					.updateProfile({ ...from, tag: sender_tag })
+					.catch((err) => console.error('Could not update member', from.id, err));
+			}
+			return next();
 		});
 
 		bot.callbackQuery(/^keep_member:(\d+)$/, async (ctx) => {

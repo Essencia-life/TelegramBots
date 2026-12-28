@@ -12,6 +12,8 @@ export interface TelegramUser {
 	expire_date?: number | null;
 	/** Unix seconds. When admins were told about the upcoming removal; nobody is removed before that. */
 	admins_notified_at?: number;
+	/** Unix seconds. When the user last got a job in the week plan. */
+	last_signup_at?: number;
 }
 
 export const storageKeyPrefix = `orgaBot:${VERCEL_ENV}:member:`;
@@ -40,7 +42,24 @@ class Users {
 		);
 	}
 
-	async setField(id: number, field: 'expire_date' | 'admins_notified_at', value: unknown) {
+	/** Takes over name and tag changes and keeps all other fields. Returns false for a user who is not stored. */
+	async updateProfile({ id, first_name, last_name = '', username = '', tag = '' }: TelegramUser) {
+		const stored = await this.getUser(id!);
+		if (!stored) return false;
+
+		const profile = { first_name, last_name, username, tag };
+		const changed = Object.entries(profile).some(
+			([field, value]) => (stored[field as keyof typeof profile] ?? '') !== value
+		);
+		if (changed) await redis.json.merge(storageKeyPrefix + id, '$', profile);
+		return true;
+	}
+
+	async setField(
+		id: number,
+		field: 'expire_date' | 'admins_notified_at' | 'last_signup_at',
+		value: unknown
+	) {
 		return redis.json.set(storageKeyPrefix + id, `$.${field}`, JSON.stringify(value));
 	}
 

@@ -1,6 +1,6 @@
 import { redis } from '$lib/server/redis';
 import { VERCEL_ENV } from '$env/static/private';
-import type { TelegramUser } from './users';
+import users, { type TelegramUser } from './users';
 
 /**
  * Sign-ups live in Redis, not in the calendar: calendar series cannot keep them safely
@@ -51,7 +51,14 @@ export async function assign(type: string, date: string, job: string, slots: num
 		[planKey(type, date)],
 		[job, String(slots), String(user.id), `${Date.now()}|${user.first_name}`]
 	);
-	return (['full', 'assigned', 'already'] as const)[r] satisfies AssignResult;
+	const result = (['full', 'assigned', 'already'] as const)[r] satisfies AssignResult;
+	if (result === 'assigned') {
+		// fails for people who are not stored as members; the sign-up itself is already saved
+		await users
+			.setField(user.id!, 'last_signup_at', Math.floor(Date.now() / 1000))
+			.catch((error) => console.warn('Could not store the last sign-up of', user.id, error));
+	}
+	return result;
 }
 
 export async function unassign(type: string, date: string, job: string, user: TelegramUser) {

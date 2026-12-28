@@ -457,7 +457,12 @@ export class WeekPlanBot {
 						!taken.has(user.id) &&
 						[user.first_name, user.last_name, user.username].join(' ').toLowerCase().includes(needle)
 				)
-				.sort((a, b) => a.first_name.localeCompare(b.first_name));
+				.sort(
+					(a, b) =>
+						// without a search, whoever got a job most recently comes first
+						(needle ? 0 : (b.last_signup_at ?? 0) - (a.last_signup_at ?? 0)) ||
+						a.first_name.localeCompare(b.first_name)
+				);
 
 			const offset = Number(ctx.inlineQuery.offset) || 0;
 			const page = candidates.slice(offset, offset + 50); // Telegram allows 50 results per answer
