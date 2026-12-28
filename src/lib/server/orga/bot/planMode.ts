@@ -30,7 +30,7 @@ export function personResult(user: TelegramUser, { type, date, jobKey }: SlotTar
 		type: 'article' as const,
 		id: String(user.id),
 		title: [user.first_name, user.last_name].join(' ').trim(),
-		description: user.username ? `@${user.username}` : undefined,
+		description: [user.tag, user.username && `@${user.username}`].filter(Boolean).join(' · ') || undefined,
 		input_message_content: {
 			link_preview_options: { is_disabled: true },
 			message_text: `${user.first_name} is being assigned ${slotLabel}`,
