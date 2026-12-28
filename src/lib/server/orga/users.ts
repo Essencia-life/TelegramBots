@@ -13,7 +13,7 @@ export interface TelegramUser {
 	/** Unix seconds. When admins were told about the upcoming removal; nobody is removed before that. */
 	admins_notified_at?: number;
 	/** Unix seconds. When the user last got a job in the week plan. */
-	last_signup_at?: number;
+	last_job_assigned_at?: number;
 }
 
 export const storageKeyPrefix = `orgaBot:${VERCEL_ENV}:member:`;
@@ -54,7 +54,7 @@ class Users {
 
 	async setField(
 		id: number,
-		field: 'expire_date' | 'admins_notified_at' | 'last_signup_at',
+		field: 'expire_date' | 'admins_notified_at' | 'last_job_assigned_at',
 		value: unknown
 	) {
 		return redis.json.set(storageKeyPrefix + id, `$.${field}`, JSON.stringify(value));

@@ -55,8 +55,8 @@ export async function assign(type: string, date: string, job: string, slots: num
 	if (result === 'assigned') {
 		// fails for people who are not stored as members; the sign-up itself is already saved
 		await users
-			.setField(user.id!, 'last_signup_at', Math.floor(Date.now() / 1000))
-			.catch((error) => console.warn('Could not store the last sign-up of', user.id, error));
+			.setField(user.id!, 'last_job_assigned_at', Math.floor(Date.now() / 1000))
+			.catch((error) => console.warn('Could not store the last job assignment of', user.id, error));
 	}
 	return result;
 }

@@ -460,7 +460,7 @@ export class WeekPlanBot {
 				.sort(
 					(a, b) =>
 						// without a search, whoever got a job most recently comes first
-						(needle ? 0 : (b.last_signup_at ?? 0) - (a.last_signup_at ?? 0)) ||
+						(needle ? 0 : (b.last_job_assigned_at ?? 0) - (a.last_job_assigned_at ?? 0)) ||
 						a.first_name.localeCompare(b.first_name)
 				);
 
