@@ -42,17 +42,14 @@ class Users {
 		);
 	}
 
-	/** Takes over name and tag changes and keeps all other fields. Returns false for a user who is not stored. */
+	/** Takes over name and tag changes and keeps all other fields. Adds the user if not stored yet. */
 	async updateProfile({ id, first_name, last_name = '', username = '', tag = '' }: TelegramUser) {
 		const stored = await this.getUser(id!);
-		if (!stored) return false;
-
-		const profile = { first_name, last_name, username, tag };
+		const profile = { id, first_name, last_name, username, tag };
 		const changed = Object.entries(profile).some(
-			([field, value]) => (stored[field as keyof typeof profile] ?? '') !== value
+			([field, value]) => (stored?.[field as keyof typeof profile] ?? '') !== value
 		);
 		if (changed) await redis.json.merge(storageKeyPrefix + id, '$', profile);
-		return true;
 	}
 
 	async setField(

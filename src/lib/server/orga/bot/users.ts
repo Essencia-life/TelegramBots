@@ -35,8 +35,7 @@ export class UsersBot {
 					return;
 				} else if (isInChat(old)) {
 					// Tag or status change: joining again would drop the expiry date.
-					const user = { ...member.user, tag: tagOf(member) };
-					if (!(await users.updateProfile(user))) await users.addUser(user);
+					await users.updateProfile({ ...member.user, tag: tagOf(member) });
 				} else {
 					const { from, invite_link } = ctx.chatMember;
 					// Whoever added the user directly, otherwise the creator of the link they used.
