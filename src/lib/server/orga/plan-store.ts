@@ -22,7 +22,7 @@ return redis.call('RENAMENX', KEYS[1], KEYS[2])`;
 
 async function planKey(type: string, date: string) {
 	const key = `orgaBot:${VERCEL_ENV}:plan:${type}:${date}`;
-	// shortcut: moves plans from the old key on access, remove 60 days (TTL) after the deploy.
+	// shortcut: moves plans from the old key on access, remove 60 days (the old TTL) after the deploy.
 	// Production only: dev and preview must not take the real sign-ups.
 	if (VERCEL_ENV === 'production') {
 		await redis.eval(MOVE_LEGACY, [`essencia:orga:plan:${type}:${date}`, key], []);
@@ -31,7 +31,8 @@ async function planKey(type: string, date: string) {
 }
 const messageKey = (kind: 'week' | 'agenda', date: string) =>
 	`orgaBot:${VERCEL_ENV}:${kind}msg:${date}`;
-const TTL = 60 * 24 * 3600;
+// a week is planned at most 14 days ahead: from the Monday before until its Sunday
+const TTL = 14 * 24 * 3600;
 
 // Returns 1 = signed up, 2 = was already signed up, 0 = job is full
 const ASSIGN = `
