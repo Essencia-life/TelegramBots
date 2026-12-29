@@ -90,8 +90,9 @@ export async function getPlan(type: string, date: string): Promise<Plan> {
 }
 
 // message ids, to edit the posts after a sign-up (the calendar no longer changes when people sign up)
+// 10 days: the week plan is posted on Saturday and edited until the Sunday of the following week
 export const setMessageId = (kind: 'week' | 'agenda', date: string, id: number) =>
-	redis.set(messageKey(kind, date), id, { ex: TTL });
+	redis.set(messageKey(kind, date), id, { ex: 10 * 24 * 3600 });
 export const getMessageId = (kind: 'week' | 'agenda', date: string) =>
 	redis.get<number>(messageKey(kind, date));
 
