@@ -15,7 +15,20 @@ export interface JobPlan {
 }
 export type Plan = Record<string, JobPlan>;
 
-const planKey = (type: string, date: string) => `essencia:orga:plan:${type}:${date}`;
+// RENAMENX fails on a missing source; it keeps the TTL and never overwrites the new hash
+const MOVE_LEGACY = `
+if redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
+return redis.call('RENAMENX', KEYS[1], KEYS[2])`;
+
+async function planKey(type: string, date: string) {
+	const key = `orgaBot:${VERCEL_ENV}:plan:${type}:${date}`;
+	// shortcut: moves plans from the old key on access, remove 60 days (TTL) after the deploy.
+	// Production only: dev and preview must not take the real sign-ups.
+	if (VERCEL_ENV === 'production') {
+		await redis.eval(MOVE_LEGACY, [`essencia:orga:plan:${type}:${date}`, key], []);
+	}
+	return key;
+}
 const messageKey = (kind: 'week' | 'agenda', date: string) =>
 	`orgaBot:${VERCEL_ENV}:${kind}msg:${date}`;
 const TTL = 60 * 24 * 3600;
@@ -48,7 +61,7 @@ export type AssignResult = 'assigned' | 'already' | 'full';
 export async function assign(type: string, date: string, job: string, slots: number, user: TelegramUser) {
 	const r = await redis.eval<string[], number>(
 		ASSIGN,
-		[planKey(type, date)],
+		[await planKey(type, date)],
 		[job, String(slots), String(user.id), `${Date.now()}|${user.first_name}`]
 	);
 	const result = (['full', 'assigned', 'already'] as const)[r] satisfies AssignResult;
@@ -62,11 +75,11 @@ export async function assign(type: string, date: string, job: string, slots: num
 }
 
 export async function unassign(type: string, date: string, job: string, user: TelegramUser) {
-	await redis.eval(UNASSIGN, [planKey(type, date)], [job, String(user.id)]);
+	await redis.eval(UNASSIGN, [await planKey(type, date)], [job, String(user.id)]);
 }
 
 export async function setDetails(type: string, date: string, job: string, details: string) {
-	await redis.hset(planKey(type, date), { [`d:${job}`]: details });
+	await redis.hset(await planKey(type, date), { [`d:${job}`]: details });
 }
 
 export function parsePlan(hash: Record<string, unknown> | null): Plan {
@@ -86,7 +99,7 @@ export function parsePlan(hash: Record<string, unknown> | null): Plan {
 }
 
 export async function getPlan(type: string, date: string): Promise<Plan> {
-	return parsePlan(await redis.hgetall(planKey(type, date)));
+	return parsePlan(await redis.hgetall(await planKey(type, date)));
 }
 
 // message ids, to edit the posts after a sign-up (the calendar no longer changes when people sign up)
